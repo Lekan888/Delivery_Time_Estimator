@@ -37,9 +37,13 @@ with st.sidebar:
 if st.session_state.theme == "Dark":
     bg = "#111827"; panel = "#1F2937"; panel2 = "#273449"; text = "#F9FAFB"
     muted = "#AAB6C5"; border = "#374151"; input_bg = "#111827"
+    alert_success_bg = "#123B2B"; alert_success_text = "#D1FAE5"; alert_success_border = "#276749"
+    alert_warning_bg = "#422006"; alert_warning_text = "#FEF3C7"; alert_warning_border = "#92400E"
 else:
     bg = "#FFF9F2"; panel = "#FFFFFF"; panel2 = "#FFF0E2"; text = "#24201D"
     muted = "#746B64"; border = "#F0E3D6"; input_bg = "#FFFFFF"
+    alert_success_bg = "#E8F5EC"; alert_success_text = "#14532D"; alert_success_border = "#A7D7B5"
+    alert_warning_bg = "#FFF3D6"; alert_warning_text = "#713F12"; alert_warning_border = "#E9C46A"
 
 st.markdown(f"""
 <style>
@@ -83,6 +87,16 @@ st.markdown(f"""
     }}
     .stButton > button:hover, .stFormSubmitButton > button:hover {{ background: #C2410C; color: white; border: 0; }}
     [data-baseweb="input"], [data-baseweb="select"] > div {{ background: {input_bg}; }}
+    /* Keep Streamlit status messages readable in both appearance modes. */
+    div[data-testid="stAlert"] {{
+        background: {alert_warning_bg} !important;
+        border: 1px solid {alert_warning_border} !important;
+        border-radius: 14px !important;
+    }}
+    div[data-testid="stAlert"] p, div[data-testid="stAlert"] span,
+    div[data-testid="stAlert"] [data-testid="stMarkdownContainer"] * {{
+        color: {alert_warning_text} !important;
+    }}
     .footnote {{ color: {muted}; font-size: .82rem; }}
     @media (max-width: 700px) {{
         .block-container {{ padding: 1rem .8rem 2rem; }}
