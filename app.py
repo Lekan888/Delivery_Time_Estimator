@@ -223,17 +223,121 @@ elif page == "Model performance":
     st.caption("Values are rounded for display. MAE and RMSE are in minutes; R² is unitless.")
 
 elif page == "About project":
-    hero("PROJECT PROFILE", "Built to estimate the final leg", "An academic machine-learning project exploring how delivery conditions relate to post-pickup delivery time.")
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
-        st.markdown('<div class="card"><div class="card-kicker">DATA & FEATURES</div><h3>Dataset and inputs</h3><p class="muted">The experiment uses the Zomato delivery dataset. Inputs include rider age and rating, delivery distance, vehicle condition, multiple deliveries, weather, traffic, order type, vehicle type, festival and city category.</p></div>', unsafe_allow_html=True)
-    with c2:
-        st.markdown('<div class="card"><div class="card-kicker">ALGORITHMS</div><h3>Regression models</h3><ul><li>Linear Regression</li><li>Decision Tree Regressor</li><li>Random Forest Regressor</li></ul><p class="muted">Random Forest was selected based on the test-set evaluation.</p></div>', unsafe_allow_html=True)
-    st.markdown("### Important research limitation")
-    st.warning("The target was derived by subtracting the time between order placement and pickup from the dataset's Time_taken (min). Interpreting this as remaining time after pickup assumes Time_taken measures order-placement-to-delivery duration. Records without usable pickup/order times and records producing negative remaining time were excluded during target preparation.")
-    st.markdown("### How to interpret an estimate")
-    st.write("This tool is a classroom prototype, not a production dispatch system. The model was trained on an India-based dataset and has not been validated for Nigerian delivery operations or live traffic conditions.")
-    st.caption("Model artifact: delivery_time_random_forest.pkl • Required scikit-learn version: 1.6.1")
+    hero(
+        "GROUP 6 • MACHINE LEARNING • BU-CSC325",
+        "About the project",
+        "A machine-learning prototype that estimates how much delivery time remains after an order has been picked up."
+    )
+
+    st.markdown("""
+    ## Project overview
+    Food delivery customers and platforms need useful estimates of when an order may arrive. This project investigates whether information about the rider, route, order and delivery environment can help estimate the remaining journey after pickup.
+
+    BiteRoute is an academic demonstration built by **Group 6, Department of Information Technology, Babcock University**. It uses a trained regression model to turn delivery details into an estimated number of minutes. It is a research prototype, not a live dispatch or tracking service.
+    """)
+
+    st.markdown("## Dataset at a glance")
+    d1, d2, d3 = st.columns(3)
+    with d1:
+        metric_card("Original dataset", "45,584", "Records before project cleaning")
+    with d2:
+        metric_card("Usable records", "34,441", "Records retained for modelling")
+    with d3:
+        metric_card("Input features", "11", "Numerical and categorical predictors")
+
+    st.markdown("""
+    The project uses the **Zomato food-delivery dataset**, which contains rider, restaurant, delivery-location, order-time, weather, traffic, vehicle and city information. The source data represents delivery activity in India.
+    """)
+
+    st.markdown("## Data preparation and feature engineering")
+    st.markdown("""
+    Before training, the data was inspected and prepared for modelling:
+
+    1. **Missing values:** records with unavailable target timing information were excluded. Missing predictor values were handled in the modelling pipeline using median imputation for numerical columns and most-frequent imputation for categorical columns.
+    2. **Coordinate checks:** invalid restaurant coordinates were treated as missing for distance calculation. The project identified 4,071 records with invalid restaurant coordinates.
+    3. **Distance calculation:** the Haversine formula was used to calculate the approximate distance in kilometres between restaurant and delivery coordinates.
+    4. **Remaining-time target:** preparation time was calculated from the order and pickup timestamps, then subtracted from the dataset's total Time_taken (min) to derive the remaining delivery-time target. Records with unavailable timing data or a negative derived remaining time were excluded.
+    5. **Feature preparation:** numerical features were scaled, and categorical features were one-hot encoded as part of the model pipeline.
+    """)
+
+    with st.expander("See the model inputs"):
+        st.markdown("""
+        **Numerical inputs**
+        - Delivery person's age
+        - Delivery person's rating
+        - Calculated delivery distance (km)
+        - Vehicle condition
+        - Number of multiple deliveries
+
+        **Categorical inputs**
+        - Weather conditions
+        - Road traffic density
+        - Type of order
+        - Type of vehicle
+        - Festival indicator
+        - City category
+        """)
+
+    st.markdown("## Modelling approach")
+    st.markdown("""
+    Three regression algorithms were trained and evaluated:
+
+    - **Linear Regression** — used as a baseline model for estimating a numerical target.
+    - **Decision Tree Regressor** — tested whether non-linear decision rules could improve predictions.
+    - **Random Forest Regressor** — an ensemble of decision trees, selected because it achieved the strongest results among the three models tested.
+
+    The prepared data was split into **80% training data (27,552 records)** and **20% test data (6,889 records)**. The test set was held out for model evaluation.
+    """)
+
+    st.markdown("## Model evaluation")
+    results = pd.DataFrame({
+        "Algorithm": ["Linear Regression", "Decision Tree", "Random Forest"],
+        "MAE (minutes)": [5.714, 6.216, 4.666],
+        "RMSE (minutes)": [7.102, 7.788, 5.764],
+        "R² score": [0.484, 0.379, 0.660],
+    })
+    st.dataframe(results, use_container_width=True, hide_index=True)
+    st.caption("Results are from the held-out test set. MAE and RMSE are measured in minutes; R² is unitless.")
+    st.success("Random Forest was selected: it recorded the lowest MAE (about 4.67 minutes), the lowest RMSE (about 5.76 minutes), and the highest R² (0.660).")
+
+    st.markdown("## What the experiment found")
+    st.markdown("""
+    The feature-importance analysis identified **weather conditions**, **road traffic density** and **delivery distance** as the leading contributors to the Random Forest model's predictions. This suggests that the delivery environment and route are important signals in this dataset.
+
+    Feature importance describes how the trained model used information; it does not prove that a feature causes a delivery to take longer.
+    """)
+
+    st.markdown("## Using the estimator")
+    st.markdown("""
+    On the **Estimate delivery** page, enter the rider, route, order and delivery-condition details. BiteRoute sends those values through the saved Random Forest pipeline and displays an estimated remaining time in minutes.
+
+    The estimate is a model prediction, not a guaranteed arrival time. The displayed test-set MAE of approximately 4.67 minutes is an average absolute error across the test examples; an individual prediction can be further from the actual outcome.
+    """)
+
+    st.markdown("## Limitations and future work")
+    st.warning("""
+    **Geographic limitation:** the model was trained on an India-based Zomato dataset and has not been validated on Nigerian delivery operations. Its predictions should not be treated as locally calibrated estimates.
+
+    **Target interpretation:** the remaining-time target assumes Time_taken (min) represents the full order-placement-to-delivery duration. It was derived by subtracting the order-to-pickup preparation interval. Any ambiguity or errors in the source timestamps affect this target.
+
+    **Operational limitation:** the prototype does not connect to live traffic, GPS tracking, restaurant systems or real-time rider data.
+    """)
+    st.markdown("""
+    Possible next steps include testing on a locally collected Nigerian delivery dataset, validating predictions on newer unseen deliveries, investigating prediction intervals, and integrating reliable live route or traffic information where available.
+    """)
+
+    st.markdown("## Project details")
+    p1, p2 = st.columns(2)
+    with p1:
+        st.markdown("**Project:** Delivery Time Estimator Using Machine Learning")
+        st.markdown("**Group:** Group 6")
+        st.markdown("**Department:** Information Technology")
+    with p2:
+        st.markdown("**Institution:** Babcock University")
+        st.markdown("**Course:** Machine Learning")
+        st.markdown("**Course code:** BU-CSC325")
+
+    st.caption("Model artifact: delivery_time_random_forest.pkl • scikit-learn 1.6.1 • Academic prototype")
 
 st.markdown("---")
 st.markdown('<div class="footnote">🛵 BiteRoute • Delivery Time Estimator &nbsp; | &nbsp; Academic prototype • Zomato dataset</div>', unsafe_allow_html=True)
